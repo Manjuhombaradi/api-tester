@@ -5,21 +5,24 @@
 # Local test API (sample suite):  docker run --rm -p 127.0.0.1:3999:3999 api-tester echo-server
 #   (127.0.0.1: reachable from this computer only; plain -p 3999:3999 publishes it on every network interface)
 #
-# Base image: node:22-bookworm-slim, pinned by digest so every build of a commit uses the same image
-# (digest of 2026-10-21; Dependabot proposes updates). Rebuild the image when Node.js publishes a security release.
+# Base image: node:22-alpine (Alpine Linux: only a handful of system packages, so far fewer known vulnerabilities
+# than a Debian based image), pinned by digest so every build of a commit uses the same Node.js (digest of
+# 2026-12-01, Node.js 22.23.5; Dependabot proposes updates). The runtime stage installs the Alpine security updates
+# published since that digest. Rebuild the image when Node.js publishes a security release.
 
 # --- production dependencies, exactly as locked, without install scripts (Electron and the packaging tools are
 #     dev dependencies and are not installed)
-FROM node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 
 # --- runtime image: Node.js and the command line version only
-FROM node:22-bookworm-slim@sha256:de170b39439eb0e5a3444ad7d60b015614a381e10fecae2e30ec9e735122f38d
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
 LABEL org.opencontainers.image.authors="Manjunagouda Hombaradi <manjuhombaradi@gmail.com>"
 # npm, npx, corepack and yarn are not needed to run suites: removed (less to attack, fewer scanner findings)
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
         /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
 

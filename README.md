@@ -412,7 +412,7 @@ npm run docker:build  # command line Docker image
 ```
 
 Each OS is best built on itself. The included GitHub Actions workflow (`.github/workflows/build.yml`) checks the dependencies
-(`npm audit`, `npm audit signatures`), tests the command line version and builds all three; push a tag such as `v1.0.1` to get a
+(`npm audit`, `npm audit signatures`), tests the command line version and builds all three; push a tag such as `v1.0.2` to get a
 GitHub release with every installer, `SHA256SUMS.txt`, an SBOM and a build provenance attestation.
 `npm run icon` renders `build/icon.svg` to `build/icon.png`; `npm run samples` regenerates `samples/` after a change to
 `src/core/sample.js` (CI checks this with `npm run samples:check`).

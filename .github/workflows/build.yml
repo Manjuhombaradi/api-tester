@@ -1,5 +1,5 @@
 # Tests the command line version, checks the dependencies, then builds the installers natively on each OS.
-# Push a tag like v1.0.1 to publish a GitHub release with the installers, SHA256SUMS.txt, an SBOM and a build
+# Push a tag like v1.0.2 to publish a GitHub release with the installers, SHA256SUMS.txt, an SBOM and a build
 # provenance attestation (see SECURITY.md, "Verifying a download").
 #
 # Supply chain: every action is pinned to a full commit SHA (the tag is in the comment; Dependabot keeps them

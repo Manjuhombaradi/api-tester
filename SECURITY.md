@@ -1,7 +1,7 @@
 # Security
 
 This page is for security teams and administrators who decide whether API Tester may be used in their
-organisation, and for anyone who wants to report a vulnerability. It describes version **1.0.1**.
+organisation, and for anyone who wants to report a vulnerability. It describes version **1.0.2**.
 
 In short:
 
@@ -25,7 +25,8 @@ Contents: [1. Network](#1-what-the-app-does-on-the-network) ·
 [9. Linux sandbox](#9-linux-chromium-sandbox) ·
 [10. Running from source](#10-running-from-source) ·
 [11. Reporting a vulnerability](#11-reporting-a-vulnerability) ·
-[12. Changes in 1.0.1](#12-security-changes-in-101)
+[12. Changes in 1.0.1](#12-security-changes-in-101) ·
+[13. Changes in 1.0.2](#13-security-changes-in-102)
 
 ---
 
@@ -164,14 +165,12 @@ The defaults suit a developer's computer and test labs. Change these for stricte
 
 ## 6. Third-party components
 
-- **Runtime**: Electron 45.0.0 with Chromium 156.0.8078.48 and Node.js 24.22.0. Electron updates bring Chromium and
-  Node.js security fixes, so releases follow new Electron patch versions. Known at the time of 1.0.1: Node.js
-  24.22.1 (2026-10-20) fixes TLS hostname-check and DNS issues, but no Electron release ships it yet. The review found
-  them not reachable through API Tester's code: URLs are parsed by the WHATWG URL parser, connections are not
-  reused and `dns.resolve` is not used. API Tester will move to the first Electron 45.0.x with Node.js 24.22.1.
+- **Runtime**: Electron 45.6.1 with Chromium 156.0.8078.129 and Node.js 24.23.0. Electron updates bring Chromium and
+  Node.js security fixes, so releases follow new Electron patch versions. This runtime includes the Node.js security
+  releases of October and November 2026, among them the Brotli decoder fix (CVE-2026-111497); see section 13.
 - **npm packages in the app** (41, all with permissive licences: MIT, BSD, ISC, PSF): ajv, ajv-formats, form-data,
   http-proxy-agent, https-proxy-agent, js-yaml, jsonpath-plus and tough-cookie, plus their dependencies. None has an
-  install script. `npm audit --omit=dev` reported no known vulnerabilities for 1.0.1.
+  install script. `npm audit` reported no known vulnerabilities for 1.0.2, neither in the app nor in the build tools.
 - **SBOM**: every release has `API-Tester-<version>-sbom.cdx.json` (CycloneDX 1.6, made with
   `@cyclonedx/cyclonedx-npm` from the lockfile) with every npm package in the installers, and Electron, Chromium and
   Node.js as runtime components so scanners also see their CVEs. (`npm sbom` misses packages; do not use it for this.)
@@ -185,7 +184,8 @@ The defaults suit a developer's computer and test labs. Change these for stricte
   (the release build included) and no npm cache, so each build installs exactly what the lockfile pins straight
   from the registry and runs no package install scripts; the release publishes only the installers,
   the SBOM and `SHA256SUMS.txt` (never test reports or other artifacts) and attests their build provenance.
-- **Docker image**: `node:22-bookworm-slim` pinned by digest; production dependencies only, installed with
+- **Docker image**: `node:22-alpine` (Node.js 22.23.5) pinned by digest, with the Alpine security updates published
+  since then; production dependencies only, installed with
   `npm ci --ignore-scripts`; npm, npx, corepack and yarn removed; runs as the unprivileged `node` user; no Electron.
 
 ## 7. Verifying a download
@@ -197,10 +197,10 @@ repository's GitHub Actions workflow from the tagged source.
 # checksum (in the folder with the downloaded files)
 sha256sum -c SHA256SUMS.txt --ignore-missing              # Linux
 shasum -a 256 -c SHA256SUMS.txt --ignore-missing          # macOS
-Get-FileHash .\API-Tester-Setup-1.0.1-x64.exe             # Windows PowerShell: compare with SHA256SUMS.txt
+Get-FileHash .\API-Tester-Setup-1.0.2-x64.exe             # Windows PowerShell: compare with SHA256SUMS.txt
 
 # build provenance (GitHub CLI)
-gh attestation verify API-Tester-Setup-1.0.1-x64.exe --repo Manjuhombaradi/api-tester
+gh attestation verify API-Tester-Setup-1.0.2-x64.exe --repo Manjuhombaradi/api-tester
 ```
 
 **The installers are not code-signed yet** (no paid certificate): Windows has no Authenticode signature (SmartScreen
@@ -292,3 +292,17 @@ From the 1.0.0 security review:
 - Electron fuses; the Linux sandbox stays on where possible; macOS installs include the Electron and Chromium licences.
 - Releases: SHA256SUMS, build provenance, SBOM, installers only; pinned GitHub Actions with minimal permissions;
   dependency audit, signature check and Dependabot; Docker base image pinned by digest without npm / yarn.
+
+## 13. Security changes in 1.0.2
+
+A dependency update; no changes to how API Tester works.
+
+- **Brotli decoder (CVE-2026-111497, "Node2Shell").** API Tester decompresses responses that a server sends with
+  `Content-Encoding: br`. Version 1.0.1 shipped Electron 45.0.0 with Node.js 24.22.0, which is older than the fix for
+  this out-of-bounds write in the Brotli decoder, so a hostile server could have sent a response that triggers it.
+  1.0.2 ships Electron 45.6.1 (Node.js 24.23.0). Update before testing servers you do not trust. The Docker image and
+  the command line version on your own Node.js need Node.js 22.23.4 / 24.22.1 or newer; the image has 22.23.5.
+- **Build tools.** Known vulnerabilities in packages that are only used to build the installers (cross-spawn, tar,
+  minimatch) are closed; `package.json` forces patched versions of tar and minimatch (`overrides`).
+- **Docker image** on Alpine Linux instead of Debian: an image scan reports no known vulnerabilities.
+- jsonpath-plus 11.3.0, tough-cookie 6.1.0, electron-builder 26.18.0.

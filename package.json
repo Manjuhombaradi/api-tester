@@ -2,7 +2,7 @@
   "name": "api-tester",
   "productName": "API Tester",
   "desktopName": "api-tester.desktop",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Standalone desktop API testing tool: requests, environments, assertions, suite runner and shareable suite files",
   "main": "src/main/main.js",
   "bin": {
@@ -244,7 +244,11 @@
     "tough-cookie": "^6.0.2"
   },
   "devDependencies": {
-    "electron": "45.0.0",
-    "electron-builder": "^26.15.3"
+    "electron": "45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.10",
+    "tar@<8.0.2": "^8.0.2"
   }
 }
