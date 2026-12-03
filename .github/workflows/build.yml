@@ -36,7 +36,15 @@ jobs:
         run: npm audit --omit=dev --audit-level=high
       # every package was published by the registry it claims (and has its provenance checked where present)
       - name: npm audit signatures
-        run: npm audit signatures
+        run: |
+          # npm's attestation service sometimes answers with an error: three tries, a minute apart.
+          # A package with a bad or missing signature fails every try and still stops the build.
+          for try in 1 2 3; do
+            if npm audit signatures; then exit 0; fi
+            echo "::warning::npm audit signatures failed (try $try of 3)"
+            if [ "$try" -lt 3 ]; then sleep 60; fi
+          done
+          exit 1
 
   # the sample suite against the built-in test API, with plain Node.js (no Electron needed)
   cli-test:
